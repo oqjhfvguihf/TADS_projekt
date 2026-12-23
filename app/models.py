@@ -12,9 +12,18 @@ DOSTEPNE_ROLE = ("lokator", "zarzadca")
 DOSTEPNE_MEDIA = ("prad", "woda", "gaz", "ogrzewanie")
 TYPY_OGRZEWANIA = ("miejskie", "gaz", "prad", "pompa")
 
+def warunek_dozwolone_wartosci(kolumna: str, wartosci: tuple[str, ...]) -> str:
+    lista = ", ".join(f"'{wartosc}'" for wartosc in wartosci)
+    return f"{kolumna} IN ({lista})"
 
 class Uzytkownik(db.Model, UserMixin):
     __tablename__ = "uzytkownik"
+    __table_args__ = (
+        CheckConstraint(
+            warunek_dozwolone_wartosci("rola", DOSTEPNE_ROLE),
+            name="ck_uzytkownik_rola",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     login: Mapped[str] = mapped_column(String(60), unique=True, index=True, nullable=False)
@@ -42,6 +51,23 @@ class Lokal(db.Model):
     __table_args__ = (
         UniqueConstraint("wlasciciel_id", "nazwa", name="uq_lokal_wlasciciel_nazwa"),
         CheckConstraint("powierzchnia_m2 > 0", name="ck_lokal_powierzchnia_dodatnia"),
+        CheckConstraint(
+            warunek_dozwolone_wartosci("typ_ogrzewania", TYPY_OGRZEWANIA),
+            name="ck_lokal_typ_ogrzewania",
+        ),
+        CheckConstraint(
+            "szerokosc_geo IS NULL OR (szerokosc_geo >= -90 AND szerokosc_geo <= 90)",
+            name="ck_lokal_szerokosc_zakres",
+        ),
+        CheckConstraint(
+            "dlugosc_geo IS NULL OR (dlugosc_geo >= -180 AND dlugosc_geo <= 180)",
+            name="ck_lokal_dlugosc_zakres",
+        ),
+        CheckConstraint(
+            "(szerokosc_geo IS NULL AND dlugosc_geo IS NULL) OR "
+            "(szerokosc_geo IS NOT NULL AND dlugosc_geo IS NOT NULL)",
+            name="ck_lokal_wspolrzedne_para",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -69,8 +95,17 @@ class Odczyt(db.Model):
     __tablename__ = "odczyt"
     __table_args__ = (
         UniqueConstraint("lokal_id", "data", "medium", name="uq_odczyt_lokal_data_medium"),
+        CheckConstraint(
+            warunek_dozwolone_wartosci("medium", DOSTEPNE_MEDIA),
+            name="ck_odczyt_medium",
+        ),
         CheckConstraint("zuzycie >= 0", name="ck_odczyt_zuzycie_nieujemne"),
         CheckConstraint("koszt >= 0", name="ck_odczyt_koszt_nieujemny"),
+        CheckConstraint(
+            "temperatura_srednia IS NULL OR "
+            "(temperatura_srednia >= -90 AND temperatura_srednia <= 60)",
+            name="ck_odczyt_temperatura_zakres",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -88,3 +123,5 @@ class Odczyt(db.Model):
     utworzono: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
     lokal: Mapped["Lokal"] = relationship(back_populates="odczyty")
+
+
