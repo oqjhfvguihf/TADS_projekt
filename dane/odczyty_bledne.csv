@@ -1,0 +1,14 @@
+wlasciciel;lokal;data;medium;zuzycie;koszt;temperatura_srednia
+jan;Mieszkanie Wilda;2025-11-15;prad;120,5;135,20;5,5
+jan;Mieszkanie Wilda;2025-11-15;prad;120,5;135,20;5,5
+duch;Mieszkanie Wilda;2025-10-15;prad;100;110;10
+jan;Nieistniejacy;2025-10-15;prad;100;110;10
+jan;Mieszkanie Wilda;15-10-2025;prad;100;110;10
+jan;Mieszkanie Wilda;2099-01-15;prad;100;110;10
+jan;Mieszkanie Wilda;2025-10-15;wegiel;100;110;10
+jan;Mieszkanie Wilda;2025-10-15;woda;-5;50;10
+jan;Mieszkanie Wilda;2025-10-15;woda;5;abc;10
+jan;Mieszkanie Wilda;2025-10-15;woda;5;12,345;10
+jan;Mieszkanie Wilda;2025-10-15;woda;5;50;99,0
+jan;Mieszkanie Wilda;2025-10-15;woda;5;50;10;nadmiar
+jan;Mieszkanie Wilda;2025-10-15;woda;5;50
