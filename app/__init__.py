@@ -6,6 +6,7 @@ from flask import Flask, g
 
 from app.commands import zarejestruj_komendy
 from app.config import KONFIGURACJE
+from app.errors import zarejestruj_bledy
 from app.extensions import csrf, db, login_manager, migrate
 
 
@@ -30,17 +31,20 @@ def create_app(nazwa_konfiguracji=None):
         g.start = time.perf_counter()
 
     @app.after_request
-    def dopisz_czas_odpowiedzi(odpowiedz):
+    def dopisz_naglowki(odpowiedz):
         if hasattr(g, "start"):
             czas_ms = (time.perf_counter() - g.start) * 1000
             odpowiedz.headers["X-Czas-Ms"] = f"{czas_ms:.2f}"
+        odpowiedz.headers.setdefault("X-Content-Type-Options", "nosniff")
+        odpowiedz.headers.setdefault("X-Frame-Options", "DENY")
+        odpowiedz.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return odpowiedz
 
     @app.context_processor
     def dane_wspolne():
         return {"rok_biezacy": date.today().year}
 
-    from app import models  
+    from app.models import Uzytkownik
 
     db.init_app(app)
     czy_sqlite = app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite")
@@ -48,6 +52,20 @@ def create_app(nazwa_konfiguracji=None):
     csrf.init_app(app)
     login_manager.init_app(app)
 
+    @login_manager.user_loader
+    def wczytaj_uzytkownika(uzytkownik_id):
+        try:
+            klucz_id = int(uzytkownik_id)
+        except (TypeError, ValueError):
+            return None
+        if klucz_id <= 0 or klucz_id > 2_147_483_647:
+            return None
+        uzytkownik = db.session.get(Uzytkownik, klucz_id)
+        if uzytkownik is None or not uzytkownik.aktywne:
+            return None
+        return uzytkownik
+
+    zarejestruj_bledy(app)
     zarejestruj_komendy(app)
 
     return app
