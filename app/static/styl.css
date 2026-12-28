@@ -1,0 +1,243 @@
+:root {
+    --tlo: #f4f6f8;
+    --karta: #ffffff;
+    --tekst: #1f2933;
+    --tekst-stonowany: #52606d;
+    --akcent: #0b69a3;
+    --akcent-hover: #095280;
+    --obramowanie: #d9e2ec;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--tlo);
+    color: var(--tekst);
+}
+
+.kontener {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.naglowek {
+    background: var(--karta);
+    border-bottom: 1px solid var(--obramowanie);
+}
+
+.pasek-nawigacji {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.5rem;
+    flex-wrap: wrap;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.marka {
+    color: var(--akcent);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.nawigacja {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.nawigacja a {
+    color: var(--tekst);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nawigacja a:hover {
+    color: var(--akcent);
+    text-decoration: underline;
+}
+
+.etykieta-roli {
+    font-size: 0.8rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: #e6f2fa;
+    color: var(--akcent);
+    font-weight: 600;
+}
+
+.formularz-w-linii {
+    margin: 0;
+}
+
+.przycisk-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--akcent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.przycisk-link:hover {
+    text-decoration: underline;
+}
+
+.tresc-glowna {
+    flex: 1;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.karta {
+    background: var(--karta);
+    border: 1px solid var(--obramowanie);
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.karta-waska {
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.karta h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.35rem;
+}
+
+.pole-formularza {
+    margin-bottom: 1rem;
+}
+
+.pole-formularza label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.pole-formularza input,
+.pole-formularza select {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #bcccdc;
+    border-radius: 6px;
+    font: inherit;
+    background: #ffffff;
+}
+
+.pole-formularza input:focus,
+.pole-formularza select:focus {
+    outline: 2px solid #90cdf4;
+    border-color: var(--akcent);
+}
+
+.blad-pola {
+    margin: 0.3rem 0 0;
+    color: #9b1c1c;
+    font-size: 0.875rem;
+}
+
+.przycisk {
+    display: inline-block;
+    width: 100%;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--akcent);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.przycisk:hover {
+    background: var(--akcent-hover);
+}
+
+.lista-flash {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.flash {
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 0.95rem;
+}
+
+.flash-success {
+    background: #ecfdf3;
+    border-color: #a6f4c5;
+    color: #065f46;
+}
+
+.flash-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.flash-warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.flash-info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e40af;
+}
+
+.lista-danych {
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+}
+
+.lista-danych div {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--obramowanie);
+}
+
+.lista-danych div:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.lista-danych dt {
+    color: var(--tekst-stonowany);
+}
+
+.lista-danych dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.stopka {
+    border-top: 1px solid var(--obramowanie);
+    background: var(--karta);
+    color: var(--tekst-stonowany);
+    font-size: 0.85rem;
+    padding: 0.9rem 0;
+    text-align: center;
+}

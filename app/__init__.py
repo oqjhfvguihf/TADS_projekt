@@ -8,6 +8,7 @@ from app.commands import zarejestruj_komendy
 from app.config import KONFIGURACJE
 from app.errors import zarejestruj_bledy
 from app.extensions import csrf, db, login_manager, migrate
+from app.auth import auth_bp
 
 
 def create_app(nazwa_konfiguracji=None):
@@ -67,5 +68,6 @@ def create_app(nazwa_konfiguracji=None):
 
     zarejestruj_bledy(app)
     zarejestruj_komendy(app)
+    app.register_blueprint(auth_bp)
 
     return app

@@ -1,0 +1,30 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Logowanie — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta karta-waska">
+    <h1>Logowanie</h1>
+    <form method="post" novalidate>
+        {{ formularz.hidden_tag() }}
+
+        <div class="pole-formularza">
+            {{ formularz.login.label }}
+            {{ formularz.login(autocomplete="username") }}
+            {% for blad in formularz.login.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.haslo.label }}
+            {{ formularz.haslo(autocomplete="current-password") }}
+            {% for blad in formularz.haslo.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        {{ formularz.submit(class_="przycisk") }}
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Konto — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta karta-waska">
+    <h1>Twoje konto</h1>
+    <dl class="lista-danych">
+        <div>
+            <dt>Login</dt>
+            <dd>{{ current_user.login }}</dd>
+        </div>
+        <div>
+            <dt>Rola</dt>
+            <dd>{{ current_user.rola }}</dd>
+        </div>
+        <div>
+            <dt>Status</dt>
+            <dd>{{ "Aktywne" if current_user.aktywne else "Nieaktywne" }}</dd>
+        </div>
+        <div>
+            <dt>{{ "Lokale w systemie" if current_user.ma_role("zarzadca") else "Twoje lokale" }}</dt>
+            <dd>{{ liczba_lokali }}</dd>
+        </div>
+    </dl>
+</section>
+{% endblock %}
