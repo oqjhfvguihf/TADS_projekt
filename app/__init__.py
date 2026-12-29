@@ -9,7 +9,7 @@ from app.config import KONFIGURACJE
 from app.errors import zarejestruj_bledy
 from app.extensions import csrf, db, login_manager, migrate
 from app.auth import auth_bp
-
+from app.panel import panel_bp
 
 def create_app(nazwa_konfiguracji=None):
     klucz = nazwa_konfiguracji or os.environ.get("FLASK_CONFIG", "development")
@@ -69,5 +69,6 @@ def create_app(nazwa_konfiguracji=None):
     zarejestruj_bledy(app)
     zarejestruj_komendy(app)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(panel_bp)
 
     return app

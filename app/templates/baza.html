@@ -9,9 +9,11 @@
 <body>
     <header class="naglowek">
         <div class="kontener pasek-nawigacji">
-            <a class="marka" href="{{ url_for('auth.konto') if current_user.is_authenticated else url_for('auth.logowanie') }}">Media i Pogoda</a>
+            <a class="marka" href="{{ url_for('panel.dashboard') if current_user.is_authenticated else url_for('auth.logowanie') }}">Media i Pogoda</a>
             <nav class="nawigacja">
                 {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('panel.dashboard') }}">Start</a>
+                    <a href="{{ url_for('panel.lokale_lista') }}">Lokale</a>
                     <a href="{{ url_for('auth.konto') }}">Konto ({{ current_user.login }})</a>
                     <span class="etykieta-roli">{{ current_user.rola }}</span>
                     <form class="formularz-w-linii" method="post" action="{{ url_for('auth.wylogowanie') }}">

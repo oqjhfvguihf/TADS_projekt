@@ -1,0 +1,60 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Lokale — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta">
+    <div class="naglowek-sekcji">
+        <h1>Lokale</h1>
+        <a class="przycisk przycisk-maly przycisk-link-karta" href="{{ url_for('panel.lokal_nowy') }}">+ Dodaj lokal</a>
+    </div>
+
+    {% if lokale %}
+        <div class="przewijanie-tabeli">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Nazwa</th>
+                        <th>Miasto</th>
+                        <th class="liczba">Pow. (m²)</th>
+                        <th>Ogrzewanie</th>
+                        <th>Współrzędne</th>
+                        {% if current_user.ma_role("zarzadca") %}
+                            <th>Właściciel</th>
+                        {% endif %}
+                        <th class="akcje">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lokal in lokale %}
+                        <tr>
+                            <td>{{ lokal.nazwa }}</td>
+                            <td>{{ lokal.miasto }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(lokal.powierzchnia_m2).replace(".", ",") }}</td>
+                            <td>{{ etykiety_ogrzewania.get(lokal.typ_ogrzewania, lokal.typ_ogrzewania) }}</td>
+                            <td>
+                                {% if lokal.szerokosc_geo is not none and lokal.dlugosc_geo is not none %}
+                                    {{ "{:.4f}".format(lokal.szerokosc_geo) }}, {{ "{:.4f}".format(lokal.dlugosc_geo) }}
+                                {% else %}
+                                    Brak
+                                {% endif %}
+                            </td>
+                            {% if current_user.ma_role("zarzadca") %}
+                                <td>{{ lokal.wlasciciel.login }}</td>
+                            {% endif %}
+                            <td class="akcje">
+                                <form class="formularz-w-linii" method="post" action="{{ url_for('panel.lokal_usun', lokal_id=lokal.id) }}" onsubmit="return confirm('Czy na pewno usunąć ten lokal i powiązane odczyty?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="przycisk-niebezpieczny" type="submit">Usuń</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="puste-dane">Brak lokali. <a href="{{ url_for('panel.lokal_nowy') }}">Dodaj pierwszy lokal</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

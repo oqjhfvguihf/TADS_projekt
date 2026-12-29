@@ -1,0 +1,113 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Podsumowanie — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="naglowek-sekcji">
+    <h1>Podsumowanie{{ " — " ~ rok_wybrany if rok_wybrany else " — wszystkie lata" }}</h1>
+    <form method="get" class="pasek-filtrow">
+        <label for="rok">Rok</label>
+        <select id="rok" name="rok">
+            <option value="" {% if rok_wybrany is none %}selected{% endif %}>Wszystkie lata</option>
+            {% for rok in lata %}
+                <option value="{{ rok }}" {% if rok == rok_wybrany %}selected{% endif %}>{{ rok }}</option>
+            {% endfor %}
+        </select>
+        <button class="przycisk przycisk-maly" type="submit">Pokaż</button>
+    </form>
+</section>
+
+<section class="siatka-kpi">
+    <div class="karta karta-kpi">
+        <span class="etykieta-kpi">Łączny koszt</span>
+        <strong class="wartosc-kpi">{{ "{:.2f}".format(suma_kosztow).replace(".", ",") }} zł</strong>
+    </div>
+    <div class="karta karta-kpi">
+        <span class="etykieta-kpi">{{ "Lokale w systemie" if current_user.ma_role("zarzadca") else "Twoje lokale" }}</span>
+        <strong class="wartosc-kpi">{{ lokale|length }}</strong>
+    </div>
+    <div class="karta karta-kpi">
+        <span class="etykieta-kpi">Liczba odczytów</span>
+        <strong class="wartosc-kpi">{{ liczba_odczytow }}</strong>
+    </div>
+</section>
+
+<section class="karta sekcja-tabela">
+    <div class="naglowek-sekcji">
+        <h2>Podsumowanie według mediów</h2>
+    </div>
+    {% if media %}
+        <div class="przewijanie-tabeli">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Medium</th>
+                        <th class="liczba">Odczyty</th>
+                        <th class="liczba">Zużycie</th>
+                        <th class="liczba">Koszt (zł)</th>
+                        <th class="liczba">Śr. temp. (°C)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for wiersz in media %}
+                        <tr>
+                            <td>{{ etykiety_mediow.get(wiersz.medium, wiersz.medium) }}</td>
+                            <td class="liczba">{{ wiersz.liczba }}</td>
+                            <td class="liczba">{{ "{:.3f}".format(wiersz.suma_zuzycia).replace(".", ",") }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(wiersz.suma_kosztow).replace(".", ",") }}</td>
+                            <td class="liczba">
+                                {% if wiersz.srednia_temp is not none %}
+                                    {{ "{:.2f}".format(wiersz.srednia_temp).replace(".", ",") }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="puste-dane">Brak odczytów dla wybranego zakresu.</p>
+    {% endif %}
+</section>
+
+<section class="karta sekcja-tabela">
+    <div class="naglowek-sekcji">
+        <h2>Podsumowanie według lokali</h2>
+        <a class="przycisk przycisk-maly przycisk-link-karta" href="{{ url_for('panel.lokal_nowy') }}">+ Dodaj lokal</a>
+    </div>
+    {% if lokale %}
+        <div class="przewijanie-tabeli">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Lokal</th>
+                        <th>Miasto</th>
+                        <th class="liczba">Pow. (m²)</th>
+                        <th>Ogrzewanie</th>
+                        <th class="liczba">Odczyty</th>
+                        <th class="liczba">Koszt (zł)</th>
+                        <th class="liczba">Koszt / m² (zł)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for wiersz in lokale %}
+                        <tr>
+                            <td>{{ wiersz.nazwa }}</td>
+                            <td>{{ wiersz.miasto }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(wiersz.powierzchnia_m2).replace(".", ",") }}</td>
+                            <td>{{ etykiety_ogrzewania.get(wiersz.typ_ogrzewania, wiersz.typ_ogrzewania) }}</td>
+                            <td class="liczba">{{ wiersz.liczba }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(wiersz.suma_kosztow).replace(".", ",") }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(wiersz.koszt_na_m2).replace(".", ",") }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="puste-dane">Nie masz jeszcze żadnych lokali. <a href="{{ url_for('panel.lokal_nowy') }}">Dodaj pierwszy lokal</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

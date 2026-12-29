@@ -241,3 +241,169 @@ body {
     padding: 0.9rem 0;
     text-align: center;
 }
+
+.naglowek-sekcji {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.naglowek-sekcji h1,
+.naglowek-sekcji h2 {
+    margin: 0;
+}
+
+.naglowek-sekcji h2 {
+    font-size: 1.1rem;
+}
+
+.pasek-filtrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.pasek-filtrow label {
+    font-weight: 600;
+    color: var(--tekst-stonowany);
+}
+
+.pasek-filtrow select {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid #bcccdc;
+    border-radius: 6px;
+    font: inherit;
+    background: #ffffff;
+}
+
+.siatka-kpi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.karta-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.etykieta-kpi {
+    font-size: 0.875rem;
+    color: var(--tekst-stonowany);
+}
+
+.wartosc-kpi {
+    font-size: 1.45rem;
+}
+
+.sekcja-tabela {
+    margin-bottom: 1.5rem;
+}
+
+.przewijanie-tabeli {
+    overflow-x: auto;
+}
+
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.tabela th,
+.tabela td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--obramowanie);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.tabela thead th {
+    color: var(--tekst-stonowany);
+    font-weight: 600;
+    background: #f8fafc;
+}
+
+.tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tabela th.liczba,
+.tabela td.liczba {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tabela th.akcje,
+.tabela td.akcje {
+    text-align: right;
+}
+
+.przycisk-maly {
+    width: auto;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+}
+
+.przycisk-link-karta {
+    text-align: center;
+    text-decoration: none;
+}
+
+.przycisk-drugorzedny {
+    background: #e4e7eb;
+    color: var(--tekst);
+}
+
+.przycisk-drugorzedny:hover {
+    background: #cbd2d9;
+}
+
+.przycisk-niebezpieczny {
+    background: transparent;
+    border: 1px solid #f8b4b4;
+    border-radius: 6px;
+    padding: 0.3rem 0.65rem;
+    color: #9b1c1c;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.przycisk-niebezpieczny:hover {
+    background: #fef2f2;
+}
+
+.pasek-akcji {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.podpowiedz {
+    margin: 0.35rem 0 0;
+    font-size: 0.825rem;
+    color: var(--tekst-stonowany);
+}
+
+.puste-dane {
+    margin: 0;
+    color: var(--tekst-stonowany);
+}
+
+.puste-dane a {
+    color: var(--akcent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.puste-dane a:hover {
+    text-decoration: underline;
+}

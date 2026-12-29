@@ -1,0 +1,66 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Nowy lokal — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta karta-waska">
+    <h1>Nowy lokal</h1>
+    <form method="post" novalidate>
+        {{ formularz.hidden_tag() }}
+
+        <div class="pole-formularza">
+            {{ formularz.nazwa.label }}
+            {{ formularz.nazwa }}
+            {% for blad in formularz.nazwa.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.miasto.label }}
+            {{ formularz.miasto }}
+            {% for blad in formularz.miasto.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.powierzchnia_m2.label }}
+            {{ formularz.powierzchnia_m2 }}
+            {% for blad in formularz.powierzchnia_m2.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.typ_ogrzewania.label }}
+            {{ formularz.typ_ogrzewania }}
+            {% for blad in formularz.typ_ogrzewania.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.szerokosc_geo.label }}
+            {{ formularz.szerokosc_geo }}
+            {% for blad in formularz.szerokosc_geo.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.dlugosc_geo.label }}
+            {{ formularz.dlugosc_geo }}
+            <p class="podpowiedz">Jeśli zostawisz oba pola puste, współrzędne zostaną pobrane automatycznie z Open-Meteo na podstawie miasta.</p>
+            {% for blad in formularz.dlugosc_geo.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pasek-akcji">
+            {{ formularz.submit(class_="przycisk") }}
+            <a class="przycisk przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.lokale_lista') }}">Anuluj</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
