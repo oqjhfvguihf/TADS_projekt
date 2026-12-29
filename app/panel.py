@@ -4,23 +4,60 @@ from decimal import Decimal
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app.forms import ETYKIETY_MEDIOW, ETYKIETY_OGRZEWANIA, FormularzLokalu, FormularzUsuniecia
+from app.forms import (
+    ETYKIETY_MEDIOW,
+    ETYKIETY_OGRZEWANIA,
+    FormularzLokalu,
+    FormularzOdczytu,
+    FormularzUsuniecia,
+)
+from app.models import DOSTEPNE_MEDIA
 from app.services import (
     BladKonfliktu,
     BladWalidacji,
     BrakZasobu,
     MIN_ROK,
+    SORTOWANIE_ODCZYTOW,
+    ZRODLO_ARCHIWUM,
+    ZRODLO_BRAK,
+    ZRODLO_CSV,
+    ZRODLO_PROGNOZA,
+    ZRODLO_RECZNE,
     dodaj_lokal,
+    dodaj_odczyt,
     dostepne_lata,
     lista_lokali,
     podsumowanie_lokali,
     podsumowanie_mediow,
+    szukaj_odczytow,
     usun_lokal,
+    usun_odczyt,
     waliduj_int,
+    waliduj_wybor,
 )
 
 panel_bp = Blueprint("panel", __name__)
 MAKS_INT32 = 2_147_483_647
+NA_STRONE_ODCZYTY = 20
+
+ETYKIETY_ZRODEL_POGODY = {
+    ZRODLO_ARCHIWUM: "Open-Meteo (archiwum)",
+    ZRODLO_PROGNOZA: "Open-Meteo (prognoza)",
+    ZRODLO_RECZNE: "Ręczne",
+    ZRODLO_CSV: "CSV",
+    ZRODLO_BRAK: "Brak",
+}
+
+OPCJE_SORTOWANIA = [
+    ("-data", "Data: od najnowszych"),
+    ("data", "Data: od najstarszych"),
+    ("-koszt", "Koszt: malejąco"),
+    ("koszt", "Koszt: rosnąco"),
+    ("-zuzycie", "Zużycie: malejąco"),
+    ("zuzycie", "Zużycie: rosnąco"),
+    ("medium", "Medium: A–Z"),
+    ("-medium", "Medium: Z–A"),
+]
 
 
 @panel_bp.route("/", methods=["GET"])
@@ -114,3 +151,147 @@ def lokal_usun(lokal_id):
         abort(404)
     flash("Usunięto lokal.", "info")
     return redirect(url_for("panel.lokale_lista"))
+
+
+@panel_bp.route("/odczyty", methods=["GET"])
+@login_required
+def odczyty_lista():
+    lokale = lista_lokali(current_user)
+    lata = dostepne_lata(current_user)
+
+    lokal_raw = request.args.get("lokal_id", "").strip()
+    lokal_wybrany = None
+    if lokal_raw:
+        try:
+            lokal_wybrany = waliduj_int(lokal_raw, "Lokal", 1, MAKS_INT32)
+        except BladWalidacji:
+            flash("Niepoprawny parametr lokalu — pokazano wszystkie lokale.", "warning")
+
+    medium_raw = request.args.get("medium", "").strip()
+    medium_wybrane = None
+    if medium_raw:
+        try:
+            medium_wybrane = waliduj_wybor(medium_raw, DOSTEPNE_MEDIA, "Medium")
+        except BladWalidacji:
+            flash("Niepoprawny parametr medium — pokazano wszystkie media.", "warning")
+
+    rok_raw = request.args.get("rok", "").strip()
+    rok_wybrany = None
+    if rok_raw:
+        try:
+            rok_wybrany = waliduj_int(rok_raw, "Rok", MIN_ROK, date.today().year)
+        except BladWalidacji:
+            flash("Niepoprawny parametr roku — pokazano wszystkie lata.", "warning")
+
+    sortuj_wybrane = request.args.get("sortuj", "-data").strip() or "-data"
+    if sortuj_wybrane not in SORTOWANIE_ODCZYTOW:
+        flash("Niepoprawny parametr sortowania — ustawiono domyślne.", "warning")
+        sortuj_wybrane = "-data"
+
+    strona_raw = request.args.get("strona", "1").strip()
+    strona = 1
+    if strona_raw:
+        try:
+            strona = waliduj_int(strona_raw, "Strona", 1, 10_000)
+        except BladWalidacji:
+            flash("Niepoprawny numer strony — pokazano pierwszą stronę.", "warning")
+
+    wynik = szukaj_odczytow(
+        uzytkownik=current_user,
+        lokal_id=lokal_wybrany,
+        medium=medium_wybrane,
+        rok=rok_wybrany,
+        sortuj=sortuj_wybrane,
+        strona=strona,
+        na_strone=NA_STRONE_ODCZYTY,
+    )
+    if wynik["stron"] > 0 and strona > wynik["stron"]:
+        strona = wynik["stron"]
+        wynik = szukaj_odczytow(
+            uzytkownik=current_user,
+            lokal_id=lokal_wybrany,
+            medium=medium_wybrane,
+            rok=rok_wybrany,
+            sortuj=sortuj_wybrane,
+            strona=strona,
+            na_strone=NA_STRONE_ODCZYTY,
+        )
+
+    return render_template(
+        "panel/odczyty.html",
+        wynik=wynik,
+        lokale=lokale,
+        lata=lata,
+        lokal_wybrany=lokal_wybrany,
+        medium_wybrane=medium_wybrane,
+        rok_wybrany=rok_wybrany,
+        sortuj_wybrane=sortuj_wybrane,
+        opcje_sortowania=OPCJE_SORTOWANIA,
+        etykiety_mediow=ETYKIETY_MEDIOW,
+        etykiety_zrodel_pogody=ETYKIETY_ZRODEL_POGODY,
+    )
+
+
+@panel_bp.route("/odczyty/nowy", methods=["GET", "POST"])
+@login_required
+def odczyt_nowy():
+    lokale = lista_lokali(current_user)
+    if not lokale:
+        flash("Najpierw dodaj lokal, zanim wprowadzisz odczyt.", "warning")
+        return redirect(url_for("panel.lokal_nowy"))
+
+    formularz = FormularzOdczytu()
+    if current_user.ma_role("zarzadca"):
+        formularz.lokal_id.choices = [
+            (lokal.id, f"{lokal.nazwa} ({lokal.miasto}, {lokal.wlasciciel.login})")
+            for lokal in lokale
+        ]
+    else:
+        formularz.lokal_id.choices = [
+            (lokal.id, f"{lokal.nazwa} ({lokal.miasto})") for lokal in lokale
+        ]
+
+    if formularz.validate_on_submit():
+        try:
+            odczyt = dodaj_odczyt(
+                uzytkownik=current_user,
+                lokal_id=formularz.lokal_id.data,
+                data_odczytu=formularz.data_odczytu.data,
+                medium=formularz.medium.data,
+                zuzycie=formularz.zuzycie.data,
+                koszt=formularz.koszt.data,
+                temperatura_srednia=formularz.temperatura_srednia.data,
+            )
+        except (BladKonfliktu, BladWalidacji) as exc:
+            flash(str(exc), "danger")
+            return render_template("panel/odczyt_form.html", formularz=formularz)
+        except BrakZasobu:
+            flash("Wybrany lokal nie istnieje lub nie masz do niego dostępu.", "danger")
+            return redirect(url_for("panel.odczyty_lista"))
+
+        if not formularz.temperatura_srednia.data and odczyt.zrodlo_pogody == ZRODLO_BRAK:
+            flash(
+                "Dodano odczyt, ale nie udało się pobrać temperatury z Open-Meteo.",
+                "warning",
+            )
+        else:
+            flash("Dodano odczyt.", "success")
+        return redirect(url_for("panel.odczyty_lista"))
+
+    return render_template("panel/odczyt_form.html", formularz=formularz)
+
+
+@panel_bp.route("/odczyty/<int:odczyt_id>/usun", methods=["POST"])
+@login_required
+def odczyt_usun(odczyt_id):
+    if odczyt_id <= 0 or odczyt_id > MAKS_INT32:
+        abort(404)
+    formularz = FormularzUsuniecia()
+    if not formularz.validate_on_submit():
+        abort(400)
+    try:
+        usun_odczyt(odczyt_id, current_user)
+    except BrakZasobu:
+        abort(404)
+    flash("Usunięto odczyt.", "info")
+    return redirect(url_for("panel.odczyty_lista"))

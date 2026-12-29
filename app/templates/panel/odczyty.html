@@ -1,0 +1,124 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Odczyty — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta">
+    <div class="naglowek-sekcji">
+        <h1>Odczyty</h1>
+        <a class="przycisk przycisk-maly przycisk-link-karta" href="{{ url_for('panel.odczyt_nowy') }}">+ Dodaj odczyt</a>
+    </div>
+
+    <form method="get" class="pasek-filtrow karta-filtry">
+        <div class="pole-filtru">
+            <label for="lokal_id">Lokal</label>
+            <select id="lokal_id" name="lokal_id">
+                <option value="" {% if lokal_wybrany is none %}selected{% endif %}>Wszystkie lokale</option>
+                {% for lokal in lokale %}
+                    <option value="{{ lokal.id }}" {% if lokal.id == lokal_wybrany %}selected{% endif %}>
+                        {{ lokal.nazwa }}{% if current_user.ma_role("zarzadca") %} ({{ lokal.wlasciciel.login }}){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="pole-filtru">
+            <label for="medium">Medium</label>
+            <select id="medium" name="medium">
+                <option value="" {% if medium_wybrane is none %}selected{% endif %}>Wszystkie media</option>
+                {% for klucz, etykieta in etykiety_mediow.items() %}
+                    <option value="{{ klucz }}" {% if klucz == medium_wybrane %}selected{% endif %}>{{ etykieta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="pole-filtru">
+            <label for="rok">Rok</label>
+            <select id="rok" name="rok">
+                <option value="" {% if rok_wybrany is none %}selected{% endif %}>Wszystkie lata</option>
+                {% for rok in lata %}
+                    <option value="{{ rok }}" {% if rok == rok_wybrany %}selected{% endif %}>{{ rok }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="pole-filtru">
+            <label for="sortuj">Sortowanie</label>
+            <select id="sortuj" name="sortuj">
+                {% for klucz, etykieta in opcje_sortowania %}
+                    <option value="{{ klucz }}" {% if klucz == sortuj_wybrane %}selected{% endif %}>{{ etykieta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="przyciski-filtrow">
+            <button class="przycisk przycisk-maly" type="submit">Filtruj</button>
+            <a class="przycisk przycisk-maly przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_lista') }}">Wyczyść</a>
+        </div>
+    </form>
+
+    {% if wynik.dane %}
+        <div class="przewijanie-tabeli">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Lokal</th>
+                        <th>Medium</th>
+                        <th class="liczba">Zużycie</th>
+                        <th class="liczba">Koszt (zł)</th>
+                        <th class="liczba">Temp. (°C)</th>
+                        <th>Źródło pogody</th>
+                        <th class="akcje">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for odczyt in wynik.dane %}
+                        <tr>
+                            <td>{{ odczyt.data.isoformat() }}</td>
+                            <td>{{ odczyt.lokal.nazwa }}</td>
+                            <td>{{ etykiety_mediow.get(odczyt.medium, odczyt.medium) }}</td>
+                            <td class="liczba">{{ "{:.3f}".format(odczyt.zuzycie).replace(".", ",") }}</td>
+                            <td class="liczba">{{ "{:.2f}".format(odczyt.koszt).replace(".", ",") }}</td>
+                            <td class="liczba">
+                                {% if odczyt.temperatura_srednia is not none %}
+                                    {{ "{:.2f}".format(odczyt.temperatura_srednia).replace(".", ",") }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>{{ etykiety_zrodel_pogody.get(odczyt.zrodlo_pogody, odczyt.zrodlo_pogody or "—") }}</td>
+                            <td class="akcje">
+                                <form class="formularz-w-linii" method="post" action="{{ url_for('panel.odczyt_usun', odczyt_id=odczyt.id) }}" onsubmit="return confirm('Czy na pewno usunąć ten odczyt?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="przycisk-niebezpieczny" type="submit">Usuń</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if wynik.stron > 1 %}
+            <nav class="paginacja" aria-label="Stronicowanie odczytów">
+                {% if wynik.strona > 1 %}
+                    <a class="przycisk przycisk-maly przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_lista', strona=wynik.strona - 1, lokal_id=lokal_wybrany, medium=medium_wybrane, rok=rok_wybrany, sortuj=sortuj_wybrane) }}">Poprzednia</a>
+                {% else %}
+                    <span class="przycisk przycisk-maly przycisk-drugorzedny przycisk-nieaktywny">Poprzednia</span>
+                {% endif %}
+
+                <span class="paginacja-info">Strona {{ wynik.strona }} z {{ wynik.stron }} (razem: {{ wynik.razem }})</span>
+
+                {% if wynik.strona < wynik.stron %}
+                    <a class="przycisk przycisk-maly przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_lista', strona=wynik.strona + 1, lokal_id=lokal_wybrany, medium=medium_wybrane, rok=rok_wybrany, sortuj=sortuj_wybrane) }}">Następna</a>
+                {% else %}
+                    <span class="przycisk przycisk-maly przycisk-drugorzedny przycisk-nieaktywny">Następna</span>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p class="puste-dane">Brak odczytów dla wybranych kryteriów. <a href="{{ url_for('panel.odczyt_nowy') }}">Dodaj pierwszy odczyt</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

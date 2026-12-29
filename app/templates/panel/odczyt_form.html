@@ -1,0 +1,66 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Nowy odczyt — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta karta-waska">
+    <h1>Nowy odczyt</h1>
+    <form method="post" novalidate>
+        {{ formularz.hidden_tag() }}
+
+        <div class="pole-formularza">
+            {{ formularz.lokal_id.label }}
+            {{ formularz.lokal_id }}
+            {% for blad in formularz.lokal_id.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.data_odczytu.label }}
+            {{ formularz.data_odczytu }}
+            {% for blad in formularz.data_odczytu.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.medium.label }}
+            {{ formularz.medium }}
+            {% for blad in formularz.medium.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.zuzycie.label }}
+            {{ formularz.zuzycie }}
+            {% for blad in formularz.zuzycie.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.koszt.label }}
+            {{ formularz.koszt }}
+            {% for blad in formularz.koszt.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza">
+            {{ formularz.temperatura_srednia.label }}
+            {{ formularz.temperatura_srednia }}
+            <p class="podpowiedz">Zostaw puste, aby pobrać średnią temperaturę dobową z Open-Meteo na podstawie współrzędnych lokalu.</p>
+            {% for blad in formularz.temperatura_srednia.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pasek-akcji">
+            {{ formularz.submit(class_="przycisk") }}
+            <a class="przycisk przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_lista') }}">Anuluj</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
