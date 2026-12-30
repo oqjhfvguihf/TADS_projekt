@@ -1,0 +1,93 @@
+{% extends "baza.html" %}
+
+{% block tytul %}Import CSV — Media i Pogoda{% endblock %}
+
+{% block tresc %}
+<section class="karta karta-srednia">
+    <div class="naglowek-sekcji">
+        <h1>Import odczytów z CSV</h1>
+        <a class="przycisk przycisk-maly przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_lista') }}">Wróć do odczytów</a>
+    </div>
+
+    <p class="podpowiedz opis-importu">
+        Wymagane kolumny: <strong>{{ wymagane_kolumny | join(", ") }}</strong>.
+        Opcjonalnie: <strong>temperatura_srednia</strong>.
+        Kodowanie UTF-8, separator <code>;</code> lub <code>,</code>, maksymalnie 2 MB i {{ maks_wierszy }} wierszy danych.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {{ formularz.hidden_tag() }}
+
+        <div class="pole-formularza">
+            {{ formularz.plik.label }}
+            {{ formularz.plik(accept=".csv,text/csv") }}
+            {% for blad in formularz.plik.errors %}
+                <p class="blad-pola">{{ blad }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="pole-formularza pole-checkbox">
+            {{ formularz.pobierz_pogode }}
+            {{ formularz.pobierz_pogode.label }}
+        </div>
+
+        <div class="pasek-akcji">
+            {{ formularz.submit(class_="przycisk") }}
+        </div>
+    </form>
+</section>
+
+{% if raport is not none %}
+<section class="karta karta-srednia sekcja-raport">
+    <h2>Raport importu</h2>
+
+    <div class="siatka-kpi">
+        <div class="karta karta-kpi">
+            <span class="etykieta-kpi">Zaimportowane wiersze</span>
+            <strong class="wartosc-kpi">{{ raport.przyjete }}</strong>
+        </div>
+        <div class="karta karta-kpi">
+            <span class="etykieta-kpi">Odrzucone wiersze</span>
+            <strong class="wartosc-kpi">{{ raport.odrzucone | length }}</strong>
+        </div>
+        <div class="karta karta-kpi">
+            <span class="etykieta-kpi">Ostrzeżenia</span>
+            <strong class="wartosc-kpi">{{ raport.ostrzezenia | length }}</strong>
+        </div>
+    </div>
+
+    {% if raport.ostrzezenia %}
+        <div class="flash flash-warning blok-ostrzezen">
+            <strong>Ostrzeżenia:</strong>
+            <ul class="lista-raportu">
+                {% for ostrzezenie in raport.ostrzezenia %}
+                    <li>{{ ostrzezenie }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if raport.odrzucone %}
+        <h3>Odrzucone wiersze</h3>
+        <div class="przewijanie-tabeli">
+            <table class="tabela tabela-zlam-tekst">
+                <thead>
+                    <tr>
+                        <th class="liczba">Wiersz</th>
+                        <th>Powód odrzucenia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pozycja in raport.odrzucone %}
+                        <tr>
+                            <td class="liczba">{{ pozycja.wiersz }}</td>
+                            <td>{{ pozycja.powod }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

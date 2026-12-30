@@ -10,6 +10,7 @@ from app.forms import (
     FormularzLokalu,
     FormularzOdczytu,
     FormularzUsuniecia,
+    FormularzImportuCSV,
 )
 from app.models import DOSTEPNE_MEDIA
 from app.services import (
@@ -35,6 +36,14 @@ from app.services import (
     waliduj_int,
     waliduj_wybor,
 )
+from app.data_import import (
+    BladImportu,
+    DOZWOLONE_KOLUMNY,
+    MAKS_WIERSZY,
+    WYMAGANE_KOLUMNY,
+    importuj_odczyty_csv,
+)
+from app.decorators import wymaga_roli
 
 panel_bp = Blueprint("panel", __name__)
 MAKS_INT32 = 2_147_483_647
@@ -295,3 +304,46 @@ def odczyt_usun(odczyt_id):
         abort(404)
     flash("Usunięto odczyt.", "info")
     return redirect(url_for("panel.odczyty_lista"))
+
+@panel_bp.route("/import-csv", methods=["GET", "POST"])
+@login_required
+@wymaga_roli("zarzadca")
+def import_csv():
+    formularz = FormularzImportuCSV()
+    raport = None
+
+    if formularz.validate_on_submit():
+        plik = formularz.plik.data
+        plik.stream.seek(0)
+        try:
+            raport = importuj_odczyty_csv(
+                plik.stream,
+                pobierz_pogode=formularz.pobierz_pogode.data,
+            )
+        except BladImportu as exc:
+            flash(str(exc), "danger")
+        else:
+            if raport.przyjete == 0 and not raport.odrzucone:
+                flash("Plik CSV nie zawierał żadnych wierszy danych.", "warning")
+            elif raport.przyjete == 0:
+                flash(
+                    f"Nie zaimportowano żadnego odczytu (odrzucono wierszy: {len(raport.odrzucone)}).",
+                    "danger",
+                )
+            elif raport.odrzucone or raport.ostrzezenia:
+                flash(
+                    f"Zaimportowano odczytów: {raport.przyjete}, odrzucono wierszy: {len(raport.odrzucone)}.",
+                    "warning",
+                )
+            else:
+                flash(f"Zaimportowano odczytów: {raport.przyjete}.", "success")
+            formularz = FormularzImportuCSV(formdata=None)
+
+    return render_template(
+        "panel/import_csv.html",
+        formularz=formularz,
+        raport=raport,
+        wymagane_kolumny=WYMAGANE_KOLUMNY,
+        dozwolone_kolumny=DOZWOLONE_KOLUMNY,
+        maks_wierszy=MAKS_WIERSZY,
+    )
