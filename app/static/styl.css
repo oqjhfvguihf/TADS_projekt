@@ -510,3 +510,37 @@ body {
 .tabela-zlam-tekst td {
     white-space: normal;
 }
+
+.przyciski-naglowka {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.sekcja-analiza {
+    margin-bottom: 1.5rem;
+}
+
+.wykres-kontener {
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.wykres-img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+.karta-korelacja {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.wartosc-kpi-tekst {
+    font-size: 1.05rem;
+    font-weight: 600;
+}

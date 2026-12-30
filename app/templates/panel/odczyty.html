@@ -6,7 +6,10 @@
 <section class="karta">
     <div class="naglowek-sekcji">
         <h1>Odczyty</h1>
-        <a class="przycisk przycisk-maly przycisk-link-karta" href="{{ url_for('panel.odczyt_nowy') }}">+ Dodaj odczyt</a>
+        <div class="przyciski-naglowka">
+            <a class="przycisk przycisk-maly przycisk-drugorzedny przycisk-link-karta" href="{{ url_for('panel.odczyty_eksport_csv', lokal_id=lokal_wybrany, medium=medium_wybrane, rok=rok_wybrany) }}">Eksportuj CSV</a>
+            <a class="przycisk przycisk-maly przycisk-link-karta" href="{{ url_for('panel.odczyt_nowy') }}">+ Dodaj odczyt</a>
+        </div>
     </div>
 
     <form method="get" class="pasek-filtrow karta-filtry">

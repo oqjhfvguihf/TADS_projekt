@@ -15,6 +15,7 @@
                     <a href="{{ url_for('panel.dashboard') }}">Start</a>
                     <a href="{{ url_for('panel.lokale_lista') }}">Lokale</a>
                     <a href="{{ url_for('panel.odczyty_lista') }}">Odczyty</a>
+                    <a href="{{ url_for('panel.analiza') }}">Analiza</a>
                     {% if current_user.ma_role("zarzadca") %}
                         <a href="{{ url_for('panel.import_csv') }}">Import CSV</a>
                     {% endif %}

@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.forms import (
@@ -42,6 +42,18 @@ from app.data_import import (
     MAKS_WIERSZY,
     WYMAGANE_KOLUMNY,
     importuj_odczyty_csv,
+)
+from app.analysis import (
+    eksportuj_odczyty_csv,
+    koszty_wedlug_mediow,
+    oblicz_korelacje,
+    pobierz_odczyty_rekordy,
+    porownanie_lokali,
+    statystyki_miesieczne,
+    wykres_koszty_miesieczne,
+    wykres_udzial_mediow,
+    wykres_zuzycie_vs_temperatura,
+    zbuduj_dataframe,
 )
 from app.decorators import wymaga_roli
 
@@ -346,4 +358,163 @@ def import_csv():
         wymagane_kolumny=WYMAGANE_KOLUMNY,
         dozwolone_kolumny=DOZWOLONE_KOLUMNY,
         maks_wierszy=MAKS_WIERSZY,
+    )
+
+def _parsuj_parametry_zestawienia(args, z_komunikatami=True, z_medium=False):
+    lokal_wybrany = None
+    lokal_raw = args.get("lokal_id", "").strip()
+    if lokal_raw:
+        try:
+            lokal_wybrany = waliduj_int(lokal_raw, "Lokal", 1, MAKS_INT32)
+        except BladWalidacji:
+            if not z_komunikatami:
+                abort(400)
+            flash("Niepoprawny parametr lokalu — pokazano wszystkie lokale.", "warning")
+
+    rok_wybrany = None
+    rok_raw = args.get("rok", "").strip()
+    if rok_raw:
+        try:
+            rok_wybrany = waliduj_int(rok_raw, "Rok", MIN_ROK, date.today().year)
+        except BladWalidacji:
+            if not z_komunikatami:
+                abort(400)
+            flash("Niepoprawny parametr roku — pokazano wszystkie lata.", "warning")
+
+    medium_wybrane = None
+    if z_medium:
+        medium_raw = args.get("medium", "").strip()
+        if medium_raw:
+            try:
+                medium_wybrane = waliduj_wybor(medium_raw, DOSTEPNE_MEDIA, "Medium")
+            except BladWalidacji:
+                if not z_komunikatami:
+                    abort(400)
+                flash("Niepoprawny parametr medium — pokazano wszystkie media.", "warning")
+
+    return lokal_wybrany, rok_wybrany, medium_wybrane
+
+
+def _wybierz_medium_korelacji(args, z_komunikatami=True):
+    medium_raw = args.get("medium", "").strip()
+    if not medium_raw:
+        return DOSTEPNE_MEDIA[0]
+    try:
+        return waliduj_wybor(medium_raw, DOSTEPNE_MEDIA, "Medium")
+    except BladWalidacji:
+        if not z_komunikatami:
+            abort(400)
+        flash("Niepoprawny parametr medium — ustawiono prąd.", "warning")
+        return DOSTEPNE_MEDIA[0]
+
+
+@panel_bp.route("/analiza", methods=["GET"])
+@login_required
+def analiza():
+    lokale = lista_lokali(current_user)
+    lata = dostepne_lata(current_user)
+    lokal_wybrany, rok_wybrany, _ = _parsuj_parametry_zestawienia(
+        request.args, z_komunikatami=True
+    )
+    medium_korelacji = _wybierz_medium_korelacji(request.args, z_komunikatami=True)
+
+    rekordy = pobierz_odczyty_rekordy(
+        current_user,
+        lokal_id=lokal_wybrany,
+        rok=rok_wybrany,
+    )
+    df = zbuduj_dataframe(rekordy)
+    miesieczne = statystyki_miesieczne(df)
+    media = koszty_wedlug_mediow(df)
+    porownanie = porownanie_lokali(df)
+    korelacja = oblicz_korelacje(df, medium_korelacji)
+
+    return render_template(
+        "panel/analiza.html",
+        lokale=lokale,
+        lata=lata,
+        lokal_wybrany=lokal_wybrany,
+        rok_wybrany=rok_wybrany,
+        medium_korelacji=medium_korelacji,
+        etykiety_mediow=ETYKIETY_MEDIOW,
+        miesieczne=miesieczne,
+        media=media,
+        porownanie=porownanie,
+        korelacja=korelacja,
+        ma_dane=not df.empty,
+    )
+
+
+@panel_bp.route("/analiza/wykres/<typ>.png", methods=["GET"])
+@login_required
+def analiza_wykres(typ):
+    if typ not in ("koszty", "media", "temperatura"):
+        abort(404)
+
+    lokal_wybrany, rok_wybrany, _ = _parsuj_parametry_zestawienia(
+        request.args, z_komunikatami=False
+    )
+    medium_korelacji = (
+        _wybierz_medium_korelacji(request.args, z_komunikatami=False)
+        if typ == "temperatura"
+        else None
+    )
+
+    rekordy = pobierz_odczyty_rekordy(
+        current_user,
+        lokal_id=lokal_wybrany,
+        rok=rok_wybrany,
+    )
+    df = zbuduj_dataframe(rekordy)
+
+    if typ == "koszty":
+        tytul = f"Koszty miesięczne — {rok_wybrany} (zł)" if rok_wybrany else "Koszty miesięczne (zł)"
+        png = wykres_koszty_miesieczne(df, tytul=tytul)
+    elif typ == "media":
+        tytul = f"Koszty według mediów — {rok_wybrany} (zł)" if rok_wybrany else "Koszty według mediów (zł)"
+        png = wykres_udzial_mediow(df, ETYKIETY_MEDIOW, tytul=tytul)
+    else:
+        etykieta = ETYKIETY_MEDIOW.get(medium_korelacji, medium_korelacji)
+        png = wykres_zuzycie_vs_temperatura(df, medium_korelacji, etykieta)
+
+    if png is None:
+        abort(404)
+
+    return Response(
+        png,
+        mimetype="image/png",
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@panel_bp.route("/odczyty/eksport.csv", methods=["GET"])
+@login_required
+def odczyty_eksport_csv():
+    lokal_wybrany, rok_wybrany, medium_wybrane = _parsuj_parametry_zestawienia(
+        request.args, z_komunikatami=False, z_medium=True
+    )
+    rekordy = pobierz_odczyty_rekordy(
+        current_user,
+        lokal_id=lokal_wybrany,
+        medium=medium_wybrane,
+        rok=rok_wybrany,
+    )
+    dane_csv = eksportuj_odczyty_csv(rekordy)
+
+    fragmenty = ["odczyty"]
+    if rok_wybrany is not None:
+        fragmenty.append(str(rok_wybrany))
+    if medium_wybrane is not None:
+        fragmenty.append(medium_wybrane)
+    if lokal_wybrany is not None:
+        fragmenty.append(f"lokal-{lokal_wybrany}")
+    nazwa_pliku = "_".join(fragmenty) + ".csv"
+
+    return Response(
+        dane_csv,
+        mimetype="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nazwa_pliku}"',
+            "Cache-Control": "private, no-store",
+        },
     )
