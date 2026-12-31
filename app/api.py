@@ -9,16 +9,28 @@ from sqlalchemy import select
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
-from app.models import Uzytkownik
+from app.models import DOSTEPNE_MEDIA, Uzytkownik
 from app.services import (
     BladKonfliktu,
     BladWalidacji,
     BrakZasobu,
+    MIN_ROK,
     dodaj_lokal,
+    dodaj_odczyt,
     lista_lokali,
     pobierz_lokal,
+    pobierz_odczyt,
+    podsumowanie_lokali,
+    podsumowanie_mediow,
+    szukaj_odczytow,
     usun_lokal,
+    usun_odczyt,
+    waliduj_int,
+    waliduj_wybor,
 )
+from datetime import date
+from decimal import Decimal
+
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -34,6 +46,15 @@ DOZWOLONE_POLA_LOKALU = {
     "dlugosc_geo",
 }
 
+DOZWOLONE_POLA_ODCZYTU = {
+    "lokal_id",
+    "data",
+    "medium",
+    "zuzycie",
+    "koszt",
+    "temperatura_srednia",
+    "zrodlo_pogody",
+}
 
 def _blad(kod, opis):
     return jsonify({"blad": opis, "kod": kod}), kod
@@ -244,3 +265,206 @@ def lokal_usun(lokal_id):
     except BrakZasobu:
         return _blad(404, "Nie znaleziono lokalu.")
     return "", 204
+
+
+def _opcjonalny_parametr(nazwa):
+    wartosc = request.args.get(nazwa)
+    if wartosc is None:
+        return None
+    oczyszczona = wartosc.strip()
+    return oczyszczona if oczyszczona else None
+
+
+def _odczyt_do_dict(odczyt):
+    return {
+        "id": odczyt.id,
+        "lokal_id": odczyt.lokal_id,
+        "lokal": odczyt.lokal.nazwa,
+        "data": odczyt.data.isoformat(),
+        "medium": odczyt.medium,
+        "zuzycie": str(odczyt.zuzycie),
+        "koszt": str(odczyt.koszt),
+        "temperatura_srednia": (
+            str(odczyt.temperatura_srednia)
+            if odczyt.temperatura_srednia is not None
+            else None
+        ),
+        "zrodlo_pogody": odczyt.zrodlo_pogody,
+        "utworzono": odczyt.utworzono.isoformat() if odczyt.utworzono else None,
+    }
+
+
+@api_bp.route("/odczyty", methods=["GET"])
+@wymaga_tokenu
+def odczyty_lista():
+    sortuj = _opcjonalny_parametr("sortuj") or "-data"
+    strona = _opcjonalny_parametr("strona") or 1
+    na_strone = _opcjonalny_parametr("na_strone") or 20
+
+    try:
+        wynik = szukaj_odczytow(
+            uzytkownik=g.uzytkownik_api,
+            lokal_id=_opcjonalny_parametr("lokal_id"),
+            medium=_opcjonalny_parametr("medium"),
+            rok=_opcjonalny_parametr("rok"),
+            sortuj=sortuj,
+            strona=strona,
+            na_strone=na_strone,
+        )
+    except BladWalidacji as exc:
+        return _blad(400, str(exc))
+
+    return (
+        jsonify(
+            {
+                "dane": [_odczyt_do_dict(o) for o in wynik["dane"]],
+                "strona": wynik["strona"],
+                "na_strone": wynik["na_strone"],
+                "razem": wynik["razem"],
+                "stron": wynik["stron"],
+            }
+        ),
+        200,
+    )
+
+
+@api_bp.route("/odczyty/<int:odczyt_id>", methods=["GET"])
+@wymaga_tokenu
+def odczyt_szczegoly(odczyt_id):
+    if odczyt_id <= 0 or odczyt_id > MAKS_INT32:
+        return _blad(404, "Nie znaleziono odczytu.")
+    odczyt = pobierz_odczyt(odczyt_id, g.uzytkownik_api)
+    if odczyt is None:
+        return _blad(404, "Nie znaleziono odczytu.")
+    return jsonify(_odczyt_do_dict(odczyt)), 200
+
+
+@api_bp.route("/odczyty", methods=["POST"])
+@wymaga_tokenu
+def odczyt_utworz():
+    dane, blad = _wczytaj_json()
+    if blad is not None:
+        return blad
+
+    nieznane = sorted(set(dane) - DOZWOLONE_POLA_ODCZYTU)
+    if nieznane:
+        return _blad(400, f"Nieznane pola: {', '.join(nieznane)}.")
+
+    try:
+        lokal_id = waliduj_int(dane.get("lokal_id"), "Lokal", 1, MAKS_INT32)
+        odczyt = dodaj_odczyt(
+            uzytkownik=g.uzytkownik_api,
+            lokal_id=lokal_id,
+            data_odczytu=dane.get("data"),
+            medium=dane.get("medium"),
+            zuzycie=dane.get("zuzycie"),
+            koszt=dane.get("koszt"),
+            temperatura_srednia=dane.get("temperatura_srednia"),
+            zrodlo_pogody=dane.get("zrodlo_pogody"),
+        )
+    except BladWalidacji as exc:
+        return _blad(400, str(exc))
+    except BrakZasobu as exc:
+        return _blad(404, str(exc))
+    except BladKonfliktu as exc:
+        return _blad(409, str(exc))
+
+    odpowiedz = jsonify(_odczyt_do_dict(odczyt))
+    odpowiedz.headers["Location"] = url_for("api.odczyt_szczegoly", odczyt_id=odczyt.id)
+    return odpowiedz, 201
+
+
+@api_bp.route("/odczyty/<int:odczyt_id>", methods=["DELETE"])
+@wymaga_tokenu
+def odczyt_usun(odczyt_id):
+    if odczyt_id <= 0 or odczyt_id > MAKS_INT32:
+        return _blad(404, "Nie znaleziono odczytu.")
+    try:
+        usun_odczyt(odczyt_id, g.uzytkownik_api)
+    except BrakZasobu:
+        return _blad(404, "Nie znaleziono odczytu.")
+    return "", 204
+
+
+@api_bp.route("/podsumowanie", methods=["GET"])
+@wymaga_tokenu
+def podsumowanie():
+    lokal_raw = _opcjonalny_parametr("lokal_id")
+    medium_raw = _opcjonalny_parametr("medium")
+    rok_raw = _opcjonalny_parametr("rok")
+
+    try:
+        lokal_id = (
+            waliduj_int(lokal_raw, "Lokal", 1, MAKS_INT32)
+            if lokal_raw is not None
+            else None
+        )
+        medium = (
+            waliduj_wybor(medium_raw, DOSTEPNE_MEDIA, "Medium")
+            if medium_raw is not None
+            else None
+        )
+        rok = (
+            waliduj_int(rok_raw, "Rok", MIN_ROK, date.today().year)
+            if rok_raw is not None
+            else None
+        )
+        media = podsumowanie_mediow(g.uzytkownik_api, lokal_id=lokal_id, rok=rok)
+        lokale = podsumowanie_lokali(g.uzytkownik_api, rok=rok, medium=medium)
+    except BladWalidacji as exc:
+        return _blad(400, str(exc))
+
+    if lokal_id is not None:
+        lokale = [w for w in lokale if w["lokal_id"] == lokal_id]
+    if medium is not None:
+        media = [w for w in media if w["medium"] == medium]
+
+    suma_kosztow = sum((w["suma_kosztow"] for w in media), Decimal("0.00"))
+    liczba_odczytow = sum(w["liczba"] for w in media)
+
+    return (
+        jsonify(
+            {
+                "filtry": {
+                    "rok": rok,
+                    "lokal_id": lokal_id,
+                    "medium": medium,
+                },
+                "suma_kosztow": str(suma_kosztow),
+                "liczba_odczytow": liczba_odczytow,
+                "media": [
+                    {
+                        "medium": w["medium"],
+                        "liczba": w["liczba"],
+                        "suma_zuzycia": str(w["suma_zuzycia"]),
+                        "suma_kosztow": str(w["suma_kosztow"]),
+                        "srednia_temp": (
+                            str(w["srednia_temp"])
+                            if w["srednia_temp"] is not None
+                            else None
+                        ),
+                    }
+                    for w in media
+                ],
+                "lokale": [
+                    {
+                        "lokal_id": w["lokal_id"],
+                        "nazwa": w["nazwa"],
+                        "miasto": w["miasto"],
+                        "powierzchnia_m2": str(w["powierzchnia_m2"]),
+                        "typ_ogrzewania": w["typ_ogrzewania"],
+                        "liczba": w["liczba"],
+                        "suma_zuzycia": (
+                            str(w["suma_zuzycia"])
+                            if w["suma_zuzycia"] is not None
+                            else None
+                        ),
+                        "suma_kosztow": str(w["suma_kosztow"]),
+                        "koszt_na_m2": str(w["koszt_na_m2"]),
+                    }
+                    for w in lokale
+                ],
+            }
+        ),
+        200,
+    )
